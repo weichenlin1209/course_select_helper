@@ -11,7 +11,7 @@
 - 審計引擎：純 Python 模組（`backend/app/audit/`），無 DB/HTTP 副作用，可 `pytest` 單測；介面保留未來 Max-Flow / ILP（`networkx`/`pulp`）替換空間
 - 部署：Docker Compose（`db` + `app`）
 
-## 專案結構（重點）
+## 專案結構
 
 ```text
 .
@@ -101,3 +101,4 @@ python3 scripts/fetch_class_time.py --input private/grades.csv --format csv --ou
 
 - 113 版規則：`seeds/rules_113.json`（公開）。修改後重啟 app 會「只對新檔」匯入；已匯入的同 `source_file` 不會被覆寫（避免覆蓋你在 UI/API 的調整）。
 - 新學年度：新增 `seeds/rules_114.json`（依相同 schema）→ 重啟 → 在「規則與備份」頁啟用。
+- [詳細設定]()
