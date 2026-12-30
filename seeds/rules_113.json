@@ -1,0 +1,489 @@
+{
+  "schema_version": 1,
+  "applicable_year": "113",
+  "name": "國立中興大學應用數學系數據科學與計算組學士班畢業規則（113 學年度起入學適用，113.05 版）",
+  "total_min_credits": 128,
+  "extra_credit_flags": {
+    "overseas_mid5_extra": 12
+  },
+  "buckets": [
+    {
+      "bucket_id": "BLACKLIST_INFO_LITERACY",
+      "name": "資訊素養：程式設計與AI應用",
+      "parent_id": null,
+      "kind": "constraint",
+      "min_credits": null,
+      "max_credits": 0,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "names": [
+            "資訊素養：程式設計與AI應用"
+          ]
+        },
+        {
+          "tags_any": [
+            "資訊素養-免修"
+          ]
+        }
+      ],
+      "counts_toward_total": false,
+      "overflow_target": null,
+      "priority": 0,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "CAP_NATIONAL_DEFENSE",
+      "name": "國防教育",
+      "parent_id": null,
+      "kind": "constraint",
+      "min_credits": null,
+      "max_credits": null,
+      "min_courses": null,
+      "max_courses": 1,
+      "filter": [
+        {
+          "tags_any": [
+            "國防教育"
+          ]
+        }
+      ],
+      "counts_toward_total": false,
+      "overflow_target": null,
+      "priority": 1,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "CAP_MATH_STAT_GROUP",
+      "name": "數學統計學群",
+      "parent_id": null,
+      "kind": "constraint",
+      "min_credits": null,
+      "max_credits": null,
+      "min_courses": null,
+      "max_courses": 1,
+      "filter": [
+        {
+          "tags_any": [
+            "數學統計學群"
+          ]
+        }
+      ],
+      "counts_toward_total": false,
+      "overflow_target": null,
+      "priority": 1,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "REQUIRED",
+      "name": "系專業必修",
+      "parent_id": null,
+      "kind": "pool",
+      "min_credits": 43,
+      "max_credits": null,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "names": [
+            "微積分(一)",
+            "微積分(二)",
+            "普通物理學",
+            "普通物理學(全)",
+            "微積分Python實作",
+            "程式設計",
+            "資料結構",
+            "線性代數(一)",
+            "線性代數(二)",
+            "統計學",
+            "分析導論(一)",
+            "常微分方程",
+            "數值分析(一)",
+            "數據科學導論",
+            "工業與應用數學專題"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "FREE_ELECTIVE",
+      "priority": 10,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "CORE_ELECTIVE",
+      "name": "必選修",
+      "parent_id": null,
+      "kind": "pool",
+      "min_credits": 15,
+      "max_credits": 15,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "names": [
+            "數值分析(二)",
+            "向量微積分",
+            "機率論",
+            "離散數學",
+            "靜力學",
+            "動力學",
+            "數理統計(一)",
+            "數理統計(二)",
+            "熱力學(一)",
+            "演算法",
+            "流體力學(一)",
+            "作業系統",
+            "計算機結構",
+            "偏微分方程之數值方法",
+            "應用統計與R語言",
+            "機器學習導論",
+            "偏微分方程",
+            "圖論",
+            "機器學習與資料挖掘應用",
+            "數學影像處理",
+            "科學計算導論"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "DEPT_ELECTIVE",
+      "priority": 20,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_CORE",
+      "name": "核心素養",
+      "parent_id": "GEN_ED",
+      "kind": "pool",
+      "min_credits": 3,
+      "max_credits": 3,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "tags_any": [
+            "通識-核心"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_ED",
+      "priority": 30,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_LANGUAGE",
+      "name": "語文素養",
+      "parent_id": "GEN_ED",
+      "kind": "pool",
+      "min_credits": 8,
+      "max_credits": 8,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "names": [
+            "大學國文",
+            "大一英文"
+          ]
+        },
+        {
+          "tags_any": [
+            "通識-語文"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_ED",
+      "priority": 31,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_HUMANITIES",
+      "name": "人文領域",
+      "parent_id": "GEN_DOMAIN_3",
+      "kind": "pool",
+      "min_credits": null,
+      "max_credits": null,
+      "min_courses": 1,
+      "max_courses": 1,
+      "filter": [
+        {
+          "tags_any": [
+            "通識-人文"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_DOMAIN_3",
+      "priority": 32,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_SOCIAL",
+      "name": "社會領域",
+      "parent_id": "GEN_DOMAIN_3",
+      "kind": "pool",
+      "min_credits": null,
+      "max_credits": null,
+      "min_courses": 1,
+      "max_courses": 1,
+      "filter": [
+        {
+          "tags_any": [
+            "通識-社會"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_DOMAIN_3",
+      "priority": 33,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_NATURAL",
+      "name": "自然領域",
+      "parent_id": "GEN_DOMAIN_3",
+      "kind": "pool",
+      "min_credits": null,
+      "max_credits": null,
+      "min_courses": 1,
+      "max_courses": 1,
+      "filter": [
+        {
+          "tags_any": [
+            "通識-自然"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_DOMAIN_3",
+      "priority": 34,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_INTEGRATED",
+      "name": "統合領域",
+      "parent_id": "GEN_DOMAIN",
+      "kind": "pool",
+      "min_credits": 4,
+      "max_credits": 4,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "tags_any": [
+            "通識-統合"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_DOMAIN",
+      "priority": 35,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_DOMAIN_3",
+      "name": "人文／社會／自然三領域",
+      "parent_id": "GEN_DOMAIN",
+      "kind": "pool",
+      "min_credits": 6,
+      "max_credits": 6,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_DOMAIN",
+      "priority": 40,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_DOMAIN",
+      "name": "領域素養",
+      "parent_id": "GEN_ED",
+      "kind": "pool",
+      "min_credits": 10,
+      "max_credits": 10,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_ED",
+      "priority": 41,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_ED",
+      "name": "通識",
+      "parent_id": null,
+      "kind": "pool",
+      "min_credits": 28,
+      "max_credits": 28,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "category": [
+            "GEN_ED"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "GEN_ED_OVERFLOW",
+      "priority": 50,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "PE_REQUIRED",
+      "name": "體育必修",
+      "parent_id": null,
+      "kind": "pool",
+      "min_credits": 2,
+      "max_credits": 2,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "category": [
+            "PE"
+          ]
+        }
+      ],
+      "counts_toward_total": false,
+      "overflow_target": "PE_OVERFLOW",
+      "priority": 60,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "PE_OVERFLOW",
+      "name": "體育超修（計外系）",
+      "parent_id": "FREE_ELECTIVE",
+      "kind": "pool",
+      "min_credits": 0,
+      "max_credits": 2,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [],
+      "counts_toward_total": true,
+      "overflow_target": null,
+      "priority": 61,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "DEPT_ELECTIVE",
+      "name": "系專業選修",
+      "parent_id": null,
+      "kind": "pool",
+      "min_credits": 22,
+      "max_credits": 22,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "category": [
+            "ELECTIVE"
+          ]
+        },
+        {
+          "tags_any": [
+            "系專業選修",
+            "應用數學組"
+          ]
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": "FREE_ELECTIVE",
+      "priority": 70,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "GEN_ED_OVERFLOW",
+      "name": "通識超修（計外系）",
+      "parent_id": "FREE_ELECTIVE",
+      "kind": "pool",
+      "min_credits": 0,
+      "max_credits": 4,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [],
+      "counts_toward_total": true,
+      "overflow_target": null,
+      "priority": 80,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    },
+    {
+      "bucket_id": "FREE_ELECTIVE",
+      "name": "自由／外系學分",
+      "parent_id": null,
+      "kind": "pool",
+      "min_credits": 20,
+      "max_credits": null,
+      "min_courses": null,
+      "max_courses": null,
+      "filter": [
+        {
+          "all": true
+        }
+      ],
+      "counts_toward_total": true,
+      "overflow_target": null,
+      "priority": 999,
+      "allocation_scope": {
+        "scope": "MAJOR"
+      }
+    }
+  ],
+  "gates": [
+    {
+      "gate_id": "GATE_ENGLISH_PROFICIENCY",
+      "name": "英文能力檢定",
+      "course_code": null,
+      "course_names": []
+    },
+    {
+      "gate_id": "GATE_SENIOR_PROJECT",
+      "name": "工業與應用數學專題（0 學分）",
+      "course_code": null,
+      "course_names": [
+        "工業與應用數學專題"
+      ]
+    }
+  ]
+}

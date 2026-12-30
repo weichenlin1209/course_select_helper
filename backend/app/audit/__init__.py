@@ -1,0 +1,46 @@
+"""Pure, side-effect-free graduation audit engine."""
+from .engine import (  # noqa: F401
+    LABEL_FREE_ONLY,
+    LABEL_INFO,
+    LABEL_PARTIAL,
+    LABEL_RECOMMENDED,
+    LABEL_WASTED,
+    Auditor,
+    analyze_candidate,
+    bucket_matches,
+    check_prerequisites,
+    dedupe,
+    is_catch_all,
+    is_exact,
+    simulate,
+)
+from .types import (  # noqa: F401
+    Bucket,
+    Category,
+    Course,
+    Gate,
+    RuleSet,
+    Status,
+)
+
+__all__ = [
+    "Auditor",
+    "Bucket",
+    "Category",
+    "Course",
+    "Gate",
+    "RuleSet",
+    "Status",
+    "analyze_candidate",
+    "bucket_matches",
+    "check_prerequisites",
+    "dedupe",
+    "is_catch_all",
+    "is_exact",
+    "simulate",
+    "LABEL_FREE_ONLY",
+    "LABEL_INFO",
+    "LABEL_PARTIAL",
+    "LABEL_RECOMMENDED",
+    "LABEL_WASTED",
+]
