@@ -97,6 +97,14 @@ python3 scripts/fetch_class_time.py --input private/grades.csv --format csv --ou
 
 ### 課表
 
+上方「排課」分頁：左側 Sidebar 列出 `PLANNED`（Kanban 顯示 Todo）課程，右側為週課表（節次 1–9、A–D，含時段標籤）。
+
+- 「爬取上課時間」對所有 `PLANNED` 且具課號的課程，向公開端點逐一爬取並快取至 `courses.timetable_info`（含 `slots`、教室、教師、大綱連結）；點選單張卡片若尚無快取也會自動只爬該門。
+- 點選 Sidebar 卡片 → 依爬取的上課時間自動放入課表；拖曳卡片到格子 → 手動放入該節次。點區塊 × 或卡片「移除」可從課表移除。
+- 課表配置**不改變課程狀態**：放入／移除都不會自動切換 `status`，狀態完全由 Kanban 手動控管。已放入的課程仍保留在 Sidebar 以便檢視/移除。
+- 配置以 `(semester, course_id)` 存於 `schedule_entries`（Alembic `0002_schedule`），與學分審計解耦；時間重疊標紅警示但仍允許放入。
+- API：`GET /api/timetable`、`POST /api/timetable/sync`、`PUT /api/timetable/placements`、`DELETE /api/timetable/placements[/{course_id}]`。
+
 ## 規則維護
 
 - 113 版規則：`seeds/rules_113.json`（公開）。修改後重啟 app 會「只對新檔」匯入；已匯入的同 `source_file` 不會被覆寫（避免覆蓋你在 UI/API 的調整）。
