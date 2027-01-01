@@ -42,10 +42,68 @@ class CourseUpdate(CourseBase):
 
 class CourseOut(CourseBase):
     id: int
+    timetable_info: dict[str, Any] | None = None
+    timetable_synced_at: str | None = None
     created_at: str | None = None
     updated_at: str | None = None
 
     model_config = {"from_attributes": True}
+
+
+# ---------------------------------------------------------------- timetable / schedule
+class TimetableSyncIn(BaseModel):
+    year: str = Field(min_length=4, max_length=8)
+    course_ids: list[int] | None = None
+
+
+class ScheduleSlotIn(BaseModel):
+    day: int = Field(ge=1, le=7)
+    periods: list[str] = Field(min_length=1)
+
+    @field_validator("periods")
+    @classmethod
+    def _valid_periods(cls, v: list[str]) -> list[str]:
+        valid = {str(i) for i in range(1, 10)} | {"A", "B", "C", "D"}
+        cleaned = [str(p).strip().upper() for p in v if str(p).strip()]
+        if not cleaned or any(p not in valid for p in cleaned):
+            raise ValueError("節次須為 1-9 或 A-D")
+        return list(dict.fromkeys(cleaned))
+
+
+class PlacementIn(BaseModel):
+    year: str = Field(min_length=4, max_length=8)
+    course_id: int
+    slots: list[ScheduleSlotIn] | None = None
+    source: Literal["scraped", "manual"] = "scraped"
+
+
+class PlacementOut(BaseModel):
+    id: int
+    semester: str
+    course_id: int
+    slots: list[dict[str, Any]]
+    classroom: str | None = None
+    source: str
+    course_status: str | None = None
+
+
+class TimetableCandidateOut(BaseModel):
+    course: CourseOut
+    placement: PlacementOut | None = None
+
+
+class ConflictOut(BaseModel):
+    day: int
+    period: str
+    course_ids: list[int]
+    course_names: list[str]
+
+
+class TimetableOut(BaseModel):
+    year: str
+    candidates: list[TimetableCandidateOut]
+    placements: list[PlacementOut]
+    conflicts: list[ConflictOut]
 
 
 # ---------------------------------------------------------------- rules
@@ -298,5 +356,12 @@ __all__ = [
     "SettingsPatch",
     "SimulateIn",
     "SimulateOut",
+    "ConflictOut",
+    "PlacementIn",
+    "PlacementOut",
+    "ScheduleSlotIn",
+    "TimetableCandidateOut",
+    "TimetableOut",
+    "TimetableSyncIn",
     "parse_include_statuses",
 ]

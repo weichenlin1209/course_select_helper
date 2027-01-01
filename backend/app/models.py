@@ -160,6 +160,8 @@ class CourseRow(Base):
     semester: Mapped[str | None] = mapped_column(String(16), nullable=True)
     prerequisites: Mapped[list[Any]] = mapped_column(JSONBType, nullable=False, default=list)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    timetable_info: Mapped[dict[str, Any] | None] = mapped_column(JSONBType, nullable=True)
+    timetable_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
 
@@ -175,6 +177,38 @@ class CourseRow(Base):
             "semester": self.semester,
             "prerequisites": list(self.prerequisites or []),
             "notes": self.notes,
+            "timetable_info": dict(self.timetable_info) if self.timetable_info else None,
+            "timetable_synced_at": self.timetable_synced_at.isoformat() if self.timetable_synced_at else None,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class ScheduleEntry(Base):
+    """Personal timetable placement for one course in one academic semester."""
+
+    __tablename__ = "schedule_entries"
+    __table_args__ = (UniqueConstraint("semester", "course_id", name="uq_schedule_semester_course"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    semester: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
+    slots: Mapped[list[Any]] = mapped_column(JSONBType, nullable=False, default=list)
+    classroom: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="scraped")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
+
+    course: Mapped[CourseRow] = relationship()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "semester": self.semester,
+            "course_id": self.course_id,
+            "slots": list(self.slots or []),
+            "classroom": self.classroom,
+            "source": self.source,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

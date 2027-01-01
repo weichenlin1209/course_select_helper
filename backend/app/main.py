@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .api import audit, backup, courses, gates, rulesets
+from .api import audit, backup, courses, gates, rulesets, timetable
 from .config import settings
 from .db import SessionLocal
 from .seed import seed_rulesets
@@ -41,6 +41,7 @@ app.include_router(rulesets.router)
 app.include_router(audit.router)
 app.include_router(gates.router)
 app.include_router(backup.router)
+app.include_router(timetable.router)
 
 
 @app.get("/api/health", tags=["meta"])
