@@ -1,6 +1,24 @@
 export type Status = 'PASSED' | 'IN_PROGRESS' | 'PLANNED' | 'FAILED' | 'WAIVED' | 'NO_STATUS';
 export type Category = 'REQUIRED' | 'CORE_ELECTIVE' | 'ELECTIVE' | 'EXTERNAL' | 'GEN_ED' | 'PE';
 
+export interface TimetableInfo {
+  year: string;
+  query_code: string;
+  lookup_code: string;
+  course_name: string;
+  required_elective: string;
+  credits: string;
+  class_time_raw: string;
+  class_time: string;
+  slots: ScheduleSlot[];
+  classroom: string;
+  teacher: string;
+  offered_dept: string;
+  language: string;
+  notes: string;
+  syllabus_url: string;
+}
+
 export interface Course {
   id: number;
   course_code: string;
@@ -12,6 +30,8 @@ export interface Course {
   semester: string | null;
   prerequisites: string[];
   notes: string | null;
+  timetable_info?: TimetableInfo | null;
+  timetable_synced_at?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
 }
@@ -148,4 +168,46 @@ export interface SimulateOut {
   free_credit_hint_after: number | null;
 }
 
-export type ViewKey = Category | 'ALL';
+export interface ScheduleSlot {
+  day: number;
+  periods: string[];
+}
+
+export interface SchedulePlacement {
+  id: number;
+  semester: string;
+  course_id: number;
+  slots: ScheduleSlot[];
+  classroom: string | null;
+  source: 'scraped' | 'manual';
+  course_status: Status | null;
+}
+
+export interface TimetableCandidate {
+  course: Course;
+  placement: SchedulePlacement | null;
+}
+
+export interface TimetableConflict {
+  day: number;
+  period: string;
+  course_ids: number[];
+  course_names: string[];
+}
+
+export interface TimetableView {
+  year: string;
+  candidates: TimetableCandidate[];
+  placements: SchedulePlacement[];
+  conflicts: TimetableConflict[];
+}
+
+export interface TimetableSyncResult {
+  year: string;
+  scanned: number;
+  synced: { course_id: number; course_code: string; lookup_code: string; class_time_raw: string; class_time: string; slots: ScheduleSlot[] }[];
+  not_found: { course_id: number; course_code: string }[];
+  failed: { course_id: number; course_code: string; reason: string }[];
+}
+
+export type ViewKey = Category | 'ALL' | 'SCHEDULE';

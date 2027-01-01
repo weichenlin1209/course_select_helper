@@ -1,4 +1,4 @@
-import type { AuditResult, Candidate, Course, GateState, RulesetSummary, SimulateOut } from '../types';
+import type { AuditResult, Candidate, Course, GateState, RulesetSummary, SimulateOut, TimetableSyncResult, TimetableView } from '../types';
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, {
@@ -38,6 +38,19 @@ export const api = {
 
   listRulesets: () => req<RulesetSummary[]>('/api/rulesets'),
   activateRuleset: (id: number) => req<RulesetSummary>(`/api/rulesets/${id}/activate`, { method: 'POST' }),
+
+  getTimetable: (year: string) => req<TimetableView>(`/api/timetable?year=${encodeURIComponent(year)}`),
+  syncTimetable: (year: string, courseIds?: number[]) =>
+    req<TimetableSyncResult>('/api/timetable/sync', {
+      method: 'POST',
+      body: JSON.stringify({ year, ...(courseIds ? { course_ids: courseIds } : {}) }),
+    }),
+  putPlacement: (body: { year: string; course_id: number; slots?: { day: number; periods: string[] }[]; source?: 'scraped' | 'manual' }) =>
+    req('/api/timetable/placements', { method: 'PUT', body: JSON.stringify(body) }),
+  deletePlacement: (year: string, courseId: number) =>
+    req<void>(`/api/timetable/placements/${courseId}?year=${encodeURIComponent(year)}`, { method: 'DELETE' }),
+  clearPlacements: (year: string) =>
+    req<{ deleted: number }>(`/api/timetable/placements?year=${encodeURIComponent(year)}`, { method: 'DELETE' }),
 
   exportUrl: (format: 'json' | 'csv') => `/api/export?format=${format}`,
   importJson: async (payload: unknown) => req<any>('/api/import', { method: 'POST', body: JSON.stringify(payload) }),

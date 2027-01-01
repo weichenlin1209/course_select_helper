@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2, Circle, CircleDashed, CircleDot, Clock3, Filter, GraduationCap,
+  CalendarDays, CheckCircle2, Circle, CircleDashed, CircleDot, Clock3, Filter, GraduationCap,
   Hash, LayoutGrid, MoreHorizontal, Plus, Search, SlidersHorizontal, Table2, Tag, X,
 } from 'lucide-react';
 import { api } from './api/client';
-import type { AuditResult, Candidate, Category, Course, CourseAudit, GateState, RulesetSummary, SimulateOut, Status, ViewKey } from './types';
+import type { AuditResult, Candidate, Category, Course, CourseAudit, GateState, RulesetSummary, SchedulePlacement, SimulateOut, Status, TimetableView, ViewKey } from './types';
 import {
   ALL_STATUSES, CATEGORY_LABEL, DEFAULT_INCLUDE, DEFAULT_KANBAN_STATUSES, OPTIONAL_KANBAN_STATUSES,
-  STATUS_LABEL, STATUS_LABEL_ZH, VIEW_TABS, fmtCredits,
+  PERIODS, STATUS_LABEL, STATUS_LABEL_ZH, VIEW_TABS, WEEKDAYS, fmtCredits,
 } from './constants';
 
 type SortKey = 'name' | 'credits' | 'semester';
@@ -144,7 +144,7 @@ export function App() {
   }, [courses, view, query, filterTag, filterSemester, filterFlag, sortKey, sortAsc, auditById]);
 
   function openNew(status: Status = 'NO_STATUS') {
-    const cat: Category = view === 'ALL' ? 'ELECTIVE' : view;
+    const cat: Category = view === 'ALL' || view === 'SCHEDULE' ? 'ELECTIVE' : view;
     setNewDraft({ course_code: '', name: '', credits: 0, category: cat, tags: [], status, semester: '', prerequisites: [], notes: '' });
     setNewOpen(true);
   }
@@ -227,7 +227,7 @@ export function App() {
       <div className="toolbar">
         <div className="tabs">
           {VIEW_TABS.map(t => {
-            const Icon = t.icon === 'table' ? Table2 : LayoutGrid;
+            const Icon = t.icon === 'table' ? Table2 : t.icon === 'calendar' ? CalendarDays : LayoutGrid;
             return (
               <button key={t.key} className={`tab ${view === t.key ? 'active' : ''}`} onClick={() => setView(t.key)}>
                 <Icon size={15} /> {t.label}
@@ -237,7 +237,7 @@ export function App() {
           <button className="tab plus-tab" title="新增自訂篩選檢視（預留）" onClick={() => setShowFilter(v => !v)}><Plus size={15} /></button>
         </div>
 
-        <div className="toolbar-right">
+        {view !== 'SCHEDULE' && <div className="toolbar-right">
           <div className="search-wrap">
             <Search size={14} />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder="搜尋課名 / 課號" />
@@ -283,9 +283,12 @@ export function App() {
             )}
           </div>
           <button className="new-record-btn" onClick={() => openNew('NO_STATUS')}><Plus size={15} /> New Record</button>
-        </div>
+        </div>}
       </div>
 
+      {view === 'SCHEDULE' ? (
+        <SchedulePage onReload={() => load(include)} />
+      ) : <>
       {showFilter && (
         <div className="filter-bar">
           <div className="filter-group"><label>標籤</label>
@@ -368,6 +371,7 @@ export function App() {
           include={include}
         />
       )}
+      </>}
 
       {drawerCourse && drawerDraft && (
         <CourseDrawer
@@ -942,6 +946,316 @@ function RulesModal({ rulesets, audit, gates, onRun, onReload, onClose }: {
             <pre className="audit-box" style={{ margin: 0 }}>{`git status
 git ls-files | grep -E '\\.env$|pgdata|private/|backups/|\\.dump$|\\.sql$' || echo OK
 git check-ignore -v .env private/ pgdata/ backups/ grade/`}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ScheduleBlock {
+  key: string;
+  placement: SchedulePlacement;
+  course: Course;
+  day: number;
+  startIdx: number;
+  span: number;
+  lane: number;
+  lanes: number;
+  conflict: boolean;
+  conflictNames: string[];
+}
+
+const TT_ROW_HEIGHT = 46;
+
+function layoutDay(
+  day: number,
+  placements: SchedulePlacement[],
+  coursesById: Map<number, Course>,
+): ScheduleBlock[] {
+  type Run = { start: number; span: number; placement: SchedulePlacement };
+  const runs: Run[] = [];
+  for (const placement of placements) {
+    for (const slot of placement.slots) {
+      if (slot.day !== day) continue;
+      const indices = Array.from(new Set(slot.periods.map(p => PERIODS.findIndex(x => x.code === p))))
+        .filter(i => i >= 0).sort((a, b) => a - b);
+      let start = -1, prev = -1;
+      for (const i of [...indices, -99]) {
+        if (start >= 0 && i !== prev + 1) {
+          runs.push({ start, span: prev - start + 1, placement });
+          start = -1;
+        }
+        if (i >= 0 && start < 0) start = i;
+        prev = i;
+      }
+    }
+  }
+  runs.sort((a, b) => a.start - b.start || b.span - a.span);
+
+  const clusters: Run[][] = [];
+  let current: Run[] = [];
+  let clusterEnd = -1;
+  for (const run of runs) {
+    if (current.length && run.start >= clusterEnd) {
+      clusters.push(current); current = []; clusterEnd = -1;
+    }
+    current.push(run);
+    clusterEnd = Math.max(clusterEnd, run.start + run.span);
+  }
+  if (current.length) clusters.push(current);
+
+  const blocks: ScheduleBlock[] = [];
+  for (const cluster of clusters) {
+    const laneEnds: number[] = [];
+    for (const run of cluster) {
+      let lane = laneEnds.findIndex(end => end <= run.start);
+      if (lane < 0) { lane = laneEnds.length; laneEnds.push(run.start); }
+      laneEnds[lane] = run.start + run.span;
+      const others = cluster.filter(o => o !== run && o.start < run.start + run.span && run.start < o.start + o.span);
+      const course = coursesById.get(run.placement.course_id);
+      blocks.push({
+        key: `${run.placement.course_id}-${run.start}-${lane}`,
+        placement: run.placement,
+        course: course || { id: run.placement.course_id, course_code: '', name: `#${run.placement.course_id}`, credits: 0, category: 'ELECTIVE', tags: [], status: 'NO_STATUS', semester: null, prerequisites: [], notes: null },
+        day, startIdx: run.start, span: run.span, lane, lanes: laneEnds.length,
+        conflict: others.length > 0,
+        conflictNames: Array.from(new Set(others.map(o => coursesById.get(o.placement.course_id)?.name || `#${o.placement.course_id}`))),
+      });
+    }
+  }
+  return blocks;
+}
+
+function SchedulePage({ onReload }: { onReload: () => Promise<void> }) {
+  const [year, setYear] = useState('1152');
+  const [data, setData] = useState<TimetableView | null>(null);
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+  const [notice, setNotice] = useState('');
+  const [showWeekend, setShowWeekend] = useState(false);
+  const [dragCourseId, setDragCourseId] = useState<number | null>(null);
+  const [dropCell, setDropCell] = useState<{ day: number; idx: number } | null>(null);
+
+  const refresh = useCallback(async (y: string) => {
+    const [view] = await Promise.all([api.getTimetable(y), onReload()]);
+    setData(view);
+  }, [onReload]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setErr('');
+    api.getTimetable(year).then(v => { if (!cancelled) setData(v); })
+      .catch((e: any) => { if (!cancelled) setErr(e.message || String(e)); });
+    return () => { cancelled = true; };
+  }, [year]);
+
+  const coursesById = useMemo(() => {
+    const m = new Map<number, Course>();
+    for (const c of data?.candidates || []) m.set(c.course.id, c.course);
+    return m;
+  }, [data]);
+
+  const conflictKeys = useMemo(() => new Set(
+    (data?.conflicts || []).map(c => `${c.day}:${c.period}`)
+  ), [data]);
+
+  async function run(name: string, fn: () => Promise<void>) {
+    setBusy(name); setErr(''); setNotice('');
+    try { await fn(); }
+    catch (e: any) { setErr(e.message || String(e)); }
+    finally { setBusy(''); }
+  }
+
+  async function sync(courseIds?: number[]) {
+    await run('sync', async () => {
+      const res = await api.syncTimetable(year, courseIds);
+      setNotice(`爬取完成：成功 ${res.synced.length}、查無 ${res.not_found.length}、失敗 ${res.failed.length}`);
+      await refresh(year);
+    });
+  }
+
+  async function place(courseId: number, slots?: { day: number; periods: string[] }[]) {
+    await run('place', async () => {
+      let info = coursesById.get(courseId)?.timetable_info;
+      if (!slots && !info?.slots?.length) {
+        const res = await api.syncTimetable(year, [courseId]);
+        await refresh(year);
+        if (!res.synced.length) {
+          setErr(`課號查無上課時間（${res.not_found.length ? '查無資料' : '爬取失敗'}），請先確認課號與學年期。`);
+          return;
+        }
+        info = res.synced[0] as any;
+      }
+      await api.putPlacement({ year, course_id: courseId, ...(slots ? { slots, source: 'manual' } : {}) });
+      setNotice(slots ? '已手動放入課表。' : '已依爬取的上課時間放入課表。');
+      await refresh(year);
+    });
+  }
+
+  async function remove(courseId: number) {
+    await run('remove', async () => {
+      await api.deletePlacement(year, courseId);
+      setNotice('已從課表移除。');
+      await refresh(year);
+    });
+  }
+
+  async function clearAll() {
+    if (!confirm(`清空 ${year} 學年期的全部課表配置？`)) return;
+    await run('clear', async () => {
+      const r = await api.clearPlacements(year);
+      setNotice(`已清空 ${r.deleted} 筆配置。`);
+      await refresh(year);
+    });
+  }
+
+  const days = WEEKDAYS.filter(w => showWeekend || w.day <= 5);
+  const todoCount = (data?.candidates || []).filter(c => !c.placement).length;
+  const yearOptions = Array.from(new Set(['1152', '1151', '1142', '1141', '1132', '1131', year])).sort().reverse();
+
+  return (
+    <div className="schedule-page">
+      <div className="schedule-bar">
+        <div className="schedule-bar-left">
+          <label className="schedule-field">學年期
+            <select value={year} onChange={e => setYear(e.target.value)}>
+              {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </label>
+          <button className="btn primary" disabled={!!busy} onClick={() => void sync()}>
+            {busy === 'sync' ? '爬取中…' : '爬取上課時間'}
+          </button>
+          <label className="gate-toggle"><input type="checkbox" checked={showWeekend} onChange={e => setShowWeekend(e.target.checked)} /> 顯示週末</label>
+        </div>
+        <div className="schedule-bar-right">
+          <span className="subtle">Todo {todoCount} · 已排 {data?.placements.length || 0}{(data?.conflicts.length || 0) > 0 && ` · 衝突 ${data?.conflicts.length} 格`}{busy ? ` · ${busy}…` : ''}</span>
+          <button className="btn ghost" disabled={!!busy || !data?.placements.length} onClick={() => void clearAll()}>清空課表</button>
+        </div>
+      </div>
+      {notice && <div className="schedule-notice">{notice}</div>}
+      {err && <div className="err-banner">{err}</div>}
+
+      <div className="schedule-body">
+        <aside className="schedule-sidebar">
+          <div className="schedule-side-title">
+            <span>Todo 課程（PLANNED）</span>
+            <span className="col-count">{todoCount}</span>
+          </div>
+          <div className="schedule-side-hint">點選卡片依爬取時間放入；拖曳到格子可手動放置。課表配置不影響課程狀態，狀態請於 Kanban 自行調整。</div>
+          <div className="schedule-side-list">
+            {(data?.candidates || []).map(c => {
+              const info = c.course.timetable_info;
+              const placed = !!c.placement;
+              return (
+                <div key={c.course.id} className={`schedule-item ${placed ? 'placed' : ''}`}
+                  draggable onDragStart={e => { setDragCourseId(c.course.id); e.dataTransfer.setData('text/plain', String(c.course.id)); }}
+                  onDragEnd={() => { setDragCourseId(null); setDropCell(null); }}
+                  onClick={() => { if (!placed) void place(c.course.id); }}>
+                  <div className="schedule-item-head">
+                    <strong>{c.course.name}</strong>
+                    {c.course.course_code && <span className="card-code mono">{c.course.course_code}</span>}
+                  </div>
+                  <div className="schedule-item-meta">
+                    <span className={`pill ${placed ? 'pill-status-IN_PROGRESS' : 'pill-status-PLANNED'}`}>{placed ? '已排入 · In Progress' : 'Todo'}</span>
+                    <span className="subtle">{fmtCredits(c.course.credits)} 學分</span>
+                  </div>
+                  <div className="schedule-item-time">
+                    {info?.class_time || (info?.class_time_raw ? `原始碼 ${info.class_time_raw}` : '尚未爬取上課時間')}
+                  </div>
+                  {(info?.classroom || placed) && (
+                    <div className="schedule-item-foot">
+                      {info?.classroom && <span className="subtle">{info.classroom}</span>}
+                      {placed && <button className="btn ghost tiny-btn" onClick={e => { e.stopPropagation(); void remove(c.course.id); }}>移除</button>}
+                    </div>
+                  )}
+                  {!info?.slots?.length && !placed && <button className="btn tiny-btn" onClick={e => { e.stopPropagation(); void sync([c.course.id]); }}>只爬取這門</button>}
+                </div>
+              );
+            })}
+            {!data?.candidates.length && (
+              <div className="empty" style={{ padding: 16 }}>
+                目前沒有 Todo（PLANNED）課程。可先將 Kanban 卡片拖到 Todo 欄，或新增課程。
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <div className="schedule-main">
+          <div className="tt-grid" style={{ ['--tt-days' as any]: days.length }}>
+            <div className="tt-time-col">
+              <div className="tt-day-head">節次</div>
+              {PERIODS.map(p => (
+                <div key={p.code} className="tt-period-label">
+                  <span className="mono">{p.code}</span>
+                  <span>{p.start}–{p.end}</span>
+                </div>
+              ))}
+            </div>
+            {days.map(w => {
+              const blocks = layoutDay(w.day, data?.placements || [], coursesById);
+              const maxLanes = Math.max(1, ...blocks.map(b => b.lanes));
+              return (
+                <div className="tt-day-col" key={w.day}>
+                  <div className="tt-day-head">{w.label}</div>
+                  <div className="tt-day-body"
+                    style={{ gridTemplateColumns: `repeat(${maxLanes}, 1fr)`, ['--tt-row-h' as any]: `${TT_ROW_HEIGHT}px` }}
+                    onDragOver={e => {
+                      if (dragCourseId == null) return;
+                      e.preventDefault();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const idx = Math.max(0, Math.min(PERIODS.length - 1, Math.floor((e.clientY - rect.top) / TT_ROW_HEIGHT)));
+                      setDropCell({ day: w.day, idx });
+                    }}
+                    onDragLeave={() => setDropCell(c => c && c.day === w.day ? null : c)}
+                    onDrop={e => {
+                      e.preventDefault();
+                      const id = dragCourseId ?? Number(e.dataTransfer.getData('text/plain'));
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const idx = Math.max(0, Math.min(PERIODS.length - 1, Math.floor((e.clientY - rect.top) / TT_ROW_HEIGHT)));
+                      setDragCourseId(null); setDropCell(null);
+                      if (id) void place(id, [{ day: w.day, periods: [PERIODS[idx].code] }]);
+                    }}
+                  >
+                    {PERIODS.map((p, idx) => (
+                      <div key={p.code} className={`tt-slot-line ${idx === 4 ? 'afternoon' : ''}`}
+                        style={{ gridRow: idx + 1, gridColumn: `1 / -1` }} />
+                    ))}
+                    {dropCell?.day === w.day && (
+                      <div className="tt-drop-marker" style={{ gridRow: dropCell.idx + 1, gridColumn: `1 / -1` }} />
+                    )}
+                    {blocks.map(b => {
+                      const isConflict = b.conflict || b.placement.slots.some(s =>
+                        s.day === b.day && s.periods.some(p => conflictKeys.has(`${b.day}:${p}`)));
+                      return (
+                        <div key={b.key}
+                          className={`tt-block ${isConflict ? 'conflict' : ''} ${b.placement.source === 'manual' ? 'manual' : ''}`}
+                          style={{ gridRow: `${b.startIdx + 1} / span ${b.span}`, gridColumn: b.lane + 1 }}
+                          title={[
+                            `${b.course.name} ${b.course.course_code || ''}`,
+                            `${PERIODS[b.startIdx].start}–${PERIODS[b.startIdx + b.span - 1].end}`,
+                            b.placement.classroom || '',
+                            isConflict ? `時間衝突：${b.conflictNames.join('、') || '與其他課程重疊'}` : '',
+                            '按 × 從課表移除',
+                          ].filter(Boolean).join('\n')}
+                        >
+                          <div className="tt-block-top">
+                            <strong>{b.course.name}</strong>
+                            <button className="tt-block-remove" title="從課表移除"
+                              onClick={() => void remove(b.placement.course_id)}>×</button>
+                          </div>
+                          <div className="tt-block-meta">
+                            {b.course.course_code && <span className="mono">{b.course.course_code}</span>}
+                            {b.placement.classroom && <span>{b.placement.classroom}</span>}
+                          </div>
+                          {isConflict && <div className="tt-block-warn">! 衝突</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
